@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "sumotrainer",
+  "version": "${version}",
+  "name": "Sumo Trainer",
+  "description": "Treino de Sumo/PvP com bot e arena redonda.",
+  "authors": ["Davi"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["br.com.sumotrainer.SumoTrainerMod"],
+    "client": ["br.com.sumotrainer.SumoTrainerClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  }
+}
