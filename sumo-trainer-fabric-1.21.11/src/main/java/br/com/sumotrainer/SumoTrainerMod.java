@@ -71,7 +71,6 @@ public class SumoTrainerMod implements ModInitializer {
 
         ServerLivingEntityEvents.AFTER_DAMAGE.register(
                 (entity, source, baseDamage, damage, blocked) -> {
-
                     if (entity instanceof SumoBotEntity bot) {
                         bot.heal(1000.0f);
                         bot.onPlayerHit();
@@ -88,28 +87,27 @@ public class SumoTrainerMod implements ModInitializer {
                                             CommandManager.literal("redonta")
                                                     .then(
                                                             CommandManager.argument(
-                                                                            "tamanho",
-                                                                            IntegerArgumentType.integer(4, 100)
-                                                                    )
-                                                                    .then(
-                                                                            CommandManager.argument(
-                                                                                            "altura",
-                                                                                            IntegerArgumentType.integer(1, 20)
+                                                                    "tamanho",
+                                                                    IntegerArgumentType.integer(4, 100)
+                                                            ).then(
+                                                                    CommandManager.argument(
+                                                                            "altura",
+                                                                            IntegerArgumentType.integer(1, 20)
+                                                                    ).executes(
+                                                                            c -> createArena(
+                                                                                    c.getSource(),
+                                                                                    IntegerArgumentType.getInteger(
+                                                                                            c,
+                                                                                            "tamanho"
+                                                                                    ),
+                                                                                    IntegerArgumentType.getInteger(
+                                                                                            c,
+                                                                                            "altura"
                                                                                     )
-                                                                                    .executes(c ->
-                                                                                            createArena(
-                                                                                                    c.getSource(),
-                                                                                                    IntegerArgumentType.getInteger(
-                                                                                                            c,
-                                                                                                            "tamanho"
-                                                                                                    ),
-                                                                                                    IntegerArgumentType.getInteger(
-                                                                                                            c,
-                                                                                                            "altura"
-                                                                                                    )
-                                                                                            )
-                                                                                    )
+                                                                            )
                                                                     )
+                                                            )
+                                                    )
                                     )
                                     .then(
                                             CommandManager.literal("remover")
@@ -149,36 +147,34 @@ public class SumoTrainerMod implements ModInitializer {
                                             CommandManager.literal("nivel")
                                                     .then(
                                                             CommandManager.argument(
-                                                                            "nivel",
-                                                                            IntegerArgumentType.integer(1, 5)
-                                                                    )
-                                                                    .executes(
-                                                                            c -> setLevel(
-                                                                                    c.getSource(),
-                                                                                    IntegerArgumentType.getInteger(
-                                                                                            c,
-                                                                                            "nivel"
-                                                                                    )
+                                                                    "nivel",
+                                                                    IntegerArgumentType.integer(1, 5)
+                                                            ).executes(
+                                                                    c -> setLevel(
+                                                                            c.getSource(),
+                                                                            IntegerArgumentType.getInteger(
+                                                                                    c,
+                                                                                    "nivel"
                                                                             )
                                                                     )
+                                                            )
                                                     )
                                     )
                                     .then(
                                             CommandManager.literal("rounds")
                                                     .then(
                                                             CommandManager.argument(
-                                                                            "rounds",
-                                                                            IntegerArgumentType.integer(1, 5)
-                                                                    )
-                                                                    .executes(
-                                                                            c -> setRounds(
-                                                                                    c.getSource(),
-                                                                                    IntegerArgumentType.getInteger(
-                                                                                            c,
-                                                                                            "rounds"
-                                                                                    )
+                                                                    "rounds",
+                                                                    IntegerArgumentType.integer(1, 5)
+                                                            ).executes(
+                                                                    c -> setRounds(
+                                                                            c.getSource(),
+                                                                            IntegerArgumentType.getInteger(
+                                                                                    c,
+                                                                                    "rounds"
                                                                             )
                                                                     )
+                                                            )
                                                     )
                                     )
                                     .then(
@@ -205,26 +201,26 @@ public class SumoTrainerMod implements ModInitializer {
     }
 
     static int createArena(
-            ServerCommandSource s,
+            ServerCommandSource source,
             int radius,
             int height
     ) {
 
-        if (!(s.getEntity() instanceof PlayerEntity p)) {
+        if (!(source.getEntity() instanceof PlayerEntity player)) {
             return 0;
         }
 
         ARENAS.put(
-                p.getUuid(),
+                player.getUuid(),
                 new ArenaData(
-                        (ServerWorld) p.getEntityWorld(),
-                        p.getBlockPos(),
+                        (ServerWorld) player.getEntityWorld(),
+                        player.getBlockPos(),
                         radius,
                         height
                 )
         );
 
-        s.sendFeedback(
+        source.sendFeedback(
                 () -> Text.literal(
                         "Arena criada: raio "
                                 + radius
@@ -237,13 +233,13 @@ public class SumoTrainerMod implements ModInitializer {
         return 1;
     }
 
-    static int removeArena(ServerCommandSource s) {
+    static int removeArena(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
-            ARENAS.remove(p.getUuid());
+        if (source.getEntity() instanceof PlayerEntity player) {
+            ARENAS.remove(player.getUuid());
         }
 
-        s.sendFeedback(
+        source.sendFeedback(
                 () -> Text.literal("Arena removida."),
                 false
         );
@@ -251,37 +247,42 @@ public class SumoTrainerMod implements ModInitializer {
         return 1;
     }
 
-    static int arenaInfo(ServerCommandSource s) {
+    static int arenaInfo(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            ArenaData a = ARENAS.get(p.getUuid());
+            ArenaData arena = ARENAS.get(player.getUuid());
 
-            s.sendFeedback(
-                    () -> Text.literal(
-                            a == null
-                                    ? "Nenhuma arena."
-                                    : "Raio: "
-                                    + a.radius()
-                                    + " | Altura: "
-                                    + a.height()
-                    ),
-                    false
-            );
+            if (arena == null) {
+                source.sendFeedback(
+                        () -> Text.literal("Nenhuma arena."),
+                        false
+                );
+            } else {
+                source.sendFeedback(
+                        () -> Text.literal(
+                                "Raio: "
+                                        + arena.radius()
+                                        + " | Altura: "
+                                        + arena.height()
+                        ),
+                        false
+                );
+            }
         }
 
         return 1;
     }
 
-    static int start(ServerCommandSource s) {
+    static int start(ServerCommandSource source) {
 
-        if (!(s.getEntity() instanceof PlayerEntity p)) {
+        if (!(source.getEntity() instanceof PlayerEntity player)) {
             return 0;
         }
 
-        if (!ARENAS.containsKey(p.getUuid())) {
+        if (!ARENAS.containsKey(player.getUuid())) {
 
-            s.sendError(
+            source.sendError(
                     Text.literal("Crie a arena primeiro.")
             );
 
@@ -289,19 +290,19 @@ public class SumoTrainerMod implements ModInitializer {
         }
 
         MATCHES.put(
-                p.getUuid(),
+                player.getUuid(),
                 new MatchData(1, true)
         );
 
-        p.setInvulnerable(true);
+        player.setInvulnerable(true);
 
-        p.sendMessage(
+        player.sendMessage(
                 Text.literal("§e3... 2... 1... §aGO!"),
                 false
         );
 
         ServerWorld world =
-                (ServerWorld) p.getEntityWorld();
+                (ServerWorld) player.getEntityWorld();
 
         SumoBotEntity bot =
                 SUMO_BOT.create(
@@ -312,11 +313,11 @@ public class SumoTrainerMod implements ModInitializer {
         if (bot != null) {
 
             bot.refreshPositionAndAngles(
-                    p.getX() + 2,
-                    p.getY(),
-                    p.getZ(),
-                    p.getYaw(),
-                    0
+                    player.getX() + 2.0,
+                    player.getY(),
+                    player.getZ(),
+                    player.getYaw(),
+                    0.0f
             );
 
             world.spawnEntity(bot);
@@ -325,23 +326,28 @@ public class SumoTrainerMod implements ModInitializer {
         return 1;
     }
 
-    static int toggleMovement(ServerCommandSource s) {
+    static int toggleMovement(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            MatchData m =
-                    MATCHES.get(p.getUuid());
+            MatchData match =
+                    MATCHES.get(player.getUuid());
 
-            if (m != null) {
-                m.movement = !m.movement;
+            if (match == null) {
+
+                source.sendFeedback(
+                        () -> Text.literal("Nenhum treino."),
+                        false
+                );
+
+                return 1;
             }
 
-            s.sendFeedback(
+            match.movement = !match.movement;
+
+            source.sendFeedback(
                     () -> Text.literal(
-                            m == null
-                                    ? "Nenhum treino."
-                                    : "Movimento: "
-                                    + m.movement
+                            "Movimento: " + match.movement
                     ),
                     false
             );
@@ -350,17 +356,18 @@ public class SumoTrainerMod implements ModInitializer {
         return 1;
     }
 
-    static int combo(ServerCommandSource s) {
+    static int combo(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            MatchData m =
-                    MATCHES.get(p.getUuid());
+            MatchData match =
+                    MATCHES.get(player.getUuid());
 
-            s.sendFeedback(
+            int hits = match == null ? 0 : match.hits;
+
+            source.sendFeedback(
                     () -> Text.literal(
-                            "Golpes: "
-                                    + (m == null ? 0 : m.hits)
+                            "Golpes: " + hits
                     ),
                     false
             );
@@ -370,23 +377,23 @@ public class SumoTrainerMod implements ModInitializer {
     }
 
     static int setLevel(
-            ServerCommandSource s,
-            int n
+            ServerCommandSource source,
+            int level
     ) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            MatchData m =
+            MatchData match =
                     MATCHES.computeIfAbsent(
-                            p.getUuid(),
-                            u -> new MatchData(1, true)
+                            player.getUuid(),
+                            uuid -> new MatchData(1, true)
                     );
 
-            m.level = n;
+            match.level = level;
 
-            s.sendFeedback(
+            source.sendFeedback(
                     () -> Text.literal(
-                            "Nível " + n + "/5."
+                            "Nível " + level + "/5."
                     ),
                     false
             );
@@ -396,23 +403,23 @@ public class SumoTrainerMod implements ModInitializer {
     }
 
     static int setRounds(
-            ServerCommandSource s,
-            int n
+            ServerCommandSource source,
+            int rounds
     ) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            MatchData m =
+            MatchData match =
                     MATCHES.computeIfAbsent(
-                            p.getUuid(),
-                            u -> new MatchData(n, true)
+                            player.getUuid(),
+                            uuid -> new MatchData(rounds, true)
                     );
 
-            m.totalRounds = n;
+            match.totalRounds = rounds;
 
-            s.sendFeedback(
+            source.sendFeedback(
                     () -> Text.literal(
-                            "Rounds: " + n
+                            "Rounds: " + rounds
                     ),
                     false
             );
@@ -421,34 +428,31 @@ public class SumoTrainerMod implements ModInitializer {
         return 1;
     }
 
-    static int stop(ServerCommandSource s) {
+    static int stop(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
-            finish(p, "Treino encerrado.");
+        if (source.getEntity() instanceof PlayerEntity player) {
+            finish(player, "Treino encerrado.");
         }
 
         return 1;
     }
 
-    static int reset(ServerCommandSource s) {
+    static int reset(ServerCommandSource source) {
 
-        if (s.getEntity() instanceof PlayerEntity p) {
+        if (source.getEntity() instanceof PlayerEntity player) {
 
-            finish(
-                    p,
-                    "Resetado."
-            );
+            finish(player, "Resetado.");
 
-            MATCHES.remove(p.getUuid());
-            ARENAS.remove(p.getUuid());
+            MATCHES.remove(player.getUuid());
+            ARENAS.remove(player.getUuid());
         }
 
         return 1;
     }
 
-    static int help(ServerCommandSource s) {
+    static int help(ServerCommandSource source) {
 
-        s.sendFeedback(
+        source.sendFeedback(
                 () -> Text.literal(
                         "/arena redonta <tamanho> <altura> | "
                                 + "/sumo treino | "
@@ -462,16 +466,16 @@ public class SumoTrainerMod implements ModInitializer {
     }
 
     public static void finish(
-            PlayerEntity p,
-            String msg
+            PlayerEntity player,
+            String message
     ) {
 
-        p.setInvulnerable(false);
+        player.setInvulnerable(false);
 
-        MATCHES.remove(p.getUuid());
+        MATCHES.remove(player.getUuid());
 
-        p.sendMessage(
-                Text.literal("§c" + msg),
+        player.sendMessage(
+                Text.literal("§c" + message),
                 false
         );
     }
@@ -497,5 +501,6 @@ public class SumoTrainerMod implements ModInitializer {
             BlockPos center,
             int radius,
             int height
-    ) {}
+    ) {
+    }
 }
