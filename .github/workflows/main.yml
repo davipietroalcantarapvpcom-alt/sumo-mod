@@ -23,11 +23,12 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Build
+        working-directory: sumo-trainer-fabric-1.21.11
         run: gradle build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: sumo-trainer-jars
-          path: build/libs/*.jar
+          path: sumo-trainer-fabric-1.21.11/build/libs/*.jar
           if-no-files-found: error
